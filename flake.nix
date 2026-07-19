@@ -24,6 +24,7 @@
       lib.systemdBoot = import ./systemd-boot.nix;
       lib.prometheusNode = import ./prometheus-node.nix;
       lib.journalUpload = import ./journal-upload.nix;
+      lib.tailscaleOnline = import ./tailscale-online.nix;
       lib.restrictSshLan = import ./restrict-ssh-lan.nix;
       lib.dirtyfragMitigation = import ./dirtyfrag-mitigation.nix;
       lib.emacsWithPackages = import ./emacs-config.nix;

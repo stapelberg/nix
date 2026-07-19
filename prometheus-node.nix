@@ -4,6 +4,8 @@ let
   export-mtime = import ./export-mtime.nix { pkgs = pkgs; };
 in
 {
+  imports = [ ./tailscale-online.nix ];
+
   services.prometheus.exporters.node = {
     enable = true;
     listenAddress = "${config.networking.hostName}.monkey-turtle.ts.net";
@@ -17,6 +19,13 @@ in
   };
 
   systemd.services."prometheus-node-exporter" = {
+    # Order behind the tailscale-online barrier: it binds its own MagicDNS name
+    # (listenAddress above). It also self-heals via Restart=always below.
+    wants = [ "tailscale-online.target" ];
+    after = [
+      "tailscale-online.target"
+      "tailscaled.service"
+    ];
     # https://michael.stapelberg.ch/posts/2024-01-17-systemd-indefinite-service-restarts/
     startLimitIntervalSec = 0;
     serviceConfig = {
