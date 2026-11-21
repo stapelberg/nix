@@ -1,5 +1,17 @@
 # go-vcs-stamping.nix — Overlay that adds automatic VCS stamping to
-# `buildGoModule` and `buildGoLatestModule`.
+# `buildGoModule` and `buildGoLatestModule`, and provides
+# `buildGoNewestModule` (also stamped), which builds with the newest Go
+# toolchain the package set contains.
+#
+# Why `buildGoNewestModule`: on a stable NixOS release, the default Go
+# (`buildGoModule`, and `buildGoLatestModule` too) is the Go major the
+# release shipped with. Bumping it rebuilds thousands of packages, so
+# every patch release travels through staging and arrives 1–5 weeks
+# late. The newest `go_1_NN` is a side package on a stable release:
+# its bumps are merged directly and arrive within a day or two. Use
+# `buildGoNewestModule` for our own programs, which are never in the
+# binary cache anyway. It leaves `go` and `buildGoModule` untouched, so
+# nothing from nixpkgs gets rebuilt.
 #
 # Usage in a flake:
 #
@@ -186,8 +198,25 @@ in
 {
   overlay =
     final: prev:
+    let
+      # The newest go_1_NN attribute of this package set. Attributes of
+      # removed Go versions throw on evaluation, hence the tryEval.
+      newestGo =
+        let
+          names = builtins.filter (n: builtins.match "go_1_[0-9]+" n != null) (builtins.attrNames prev);
+          candidates = builtins.concatMap (
+            n:
+            let
+              r = builtins.tryEval prev.${n}.version;
+            in
+            lib.optional r.success prev.${n}
+          ) names;
+        in
+        builtins.foldl' (a: b: if lib.versionOlder a.version b.version then b else a) prev.go candidates;
+    in
     {
       buildGoModule = wrapBuildGoModule prev.buildGoModule;
+      buildGoNewestModule = wrapBuildGoModule (prev.buildGoModule.override { go = newestGo; });
     }
     // lib.optionalAttrs (prev ? buildGoLatestModule) {
       buildGoLatestModule = wrapBuildGoModule prev.buildGoLatestModule;
