@@ -1,6 +1,7 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs";
+    nixpkgs-unstable-small.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
@@ -12,11 +13,21 @@
     {
       self,
       nixpkgs,
+      nixpkgs-unstable-small,
       nix-index-database,
       ...
     }:
+    let
+      tailscaleNewest = import ./tailscale-newest.nix { inherit nixpkgs-unstable-small; };
+    in
     {
-      lib.userSettings = import ./user-settings.nix;
+      lib.userSettings = {
+        imports = [
+          ./user-settings.nix
+          tailscaleNewest
+        ];
+      };
+      lib.tailscaleNewest = tailscaleNewest;
       lib.zshConfig = import ./zsh-config.nix;
       lib.tmuxConfig = import ./tmux-config.nix;
       lib.systemdNetwork = import ./systemd-network.nix;
