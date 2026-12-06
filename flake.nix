@@ -38,6 +38,7 @@
       lib.tailscaleOnline = import ./tailscale-online.nix;
       lib.restrictSshLan = import ./restrict-ssh-lan.nix;
       lib.dirtyfragMitigation = import ./dirtyfrag-mitigation.nix;
+      lib.postgresqlLocale = import ./postgresql-locale.nix;
       lib.emacsWithPackages = import ./emacs-config.nix;
       lib.enableComma = import ./enable-comma.nix { inherit nix-index-database; };
 
